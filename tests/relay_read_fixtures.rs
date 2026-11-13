@@ -61,7 +61,7 @@ async fn read_returns_the_object_and_skips_system_notes() {
         o.comments.iter().map(|c| c.id).collect::<Vec<_>>(),
         [601, 603]
     );
-    assert_eq!(o.comments[1].author.id, "44416965");
+    assert_eq!(o.comments[1].author.id, "7001");
 }
 
 #[tokio::test]
@@ -204,10 +204,7 @@ async fn recent_issues_for_the_marker_search() {
         .mount(&s)
         .await;
     let found = r.issues_recent(&p).await.unwrap();
-    assert_eq!(
-        (found[0].number, found[0].author.id.as_str()),
-        (9, "44416965")
-    );
+    assert_eq!((found[0].number, found[0].author.id.as_str()), (9, "7001"));
     assert!(cfrg::relay::forge::has_marker_line(
         &found[0].snap.body,
         "<!-- cforge:marker -->"

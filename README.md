@@ -2,6 +2,28 @@
 
 GitLab adapter for cfrg. Holds every GitLab-specific rule (see the crate docs for the rate-limit signals and API quirks); core planners stay forge-independent.
 
+This is one of the four drivers of [cfrg](https://git.corbet.ch/corbet-cid/cfrg): a library crate that talks to GitLab (gitlab.com and self-managed) and nothing else.
+cfrg depends on it by pinned git revision; it is kept in its own repository so that it can be read, tested and reused on its own.
+
+## What is here
+
+Modules (`src/`): `native` (destination projects and push-mirror receiving), `settings`, `replica`, `relay` and `relay_read` (issue, comment and merge request writes and reads).
+
+## Build and test
+
+```sh
+cargo build
+cargo test        # unit tests in src/ and tests/ against recorded fixtures and a local mock server (wiremock), no network and no credentials
+```
+
+Current stable Rust, no exact compiler pin. Credentials are passed in by the caller; the crate reads no environment variable
+and no file of its own.
+
+## Contributing and contact
+
+Open an issue or a pull request on the copy you found this repository on. Changes are taken into the primary
+(Forgejo) after review. This repository publishes no personal contact addresses; contact goes through the issue tracker.
+
 ## License
 
 cglb is licensed under LGPL-3.0-only WITH LGPL-3.0-linking-exception.
