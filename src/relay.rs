@@ -22,8 +22,20 @@ pub const RELAY_SUBGROUP: &str = "cforge";
 pub enum Error {
     /// An argument failed validation before any request was made.
     Invalid(String),
-    /// The request failed. The text never contains the token.
+    /// The request failed before or without an HTTP answer. The text never contains the token.
     Api(String),
+    /// GitLab answered with this status. The text never contains the token.
+    Http { status: u16, message: String },
+}
+
+impl Error {
+    /// The HTTP status of the answer, when there was one.
+    pub fn status(&self) -> Option<u16> {
+        match self {
+            Error::Http { status, .. } => Some(*status),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Error {
@@ -31,14 +43,43 @@ impl fmt::Display for Error {
         match self {
             Error::Invalid(m) => write!(f, "invalid argument: {m}"),
             Error::Api(m) => write!(f, "gitlab api: {m}"),
+            Error::Http { status, message } => write!(f, "gitlab api: {message} ({status})"),
         }
     }
 }
 impl std::error::Error for Error {}
 pub type Result<T> = std::result::Result<T, Error>;
 
-fn api(e: impl fmt::Display) -> Error {
+pub(crate) fn api(e: impl fmt::Display) -> Error {
     Error::Api(e.to_string())
+}
+
+/// Classifies a failed query, keeping the HTTP status when GitLab sent one.
+pub(crate) fn api_status<E>(e: gitlab::api::ApiError<E>) -> Error
+where
+    E: std::error::Error + Send + Sync + 'static,
+{
+    use gitlab::api::ApiError;
+    match &e {
+        ApiError::GitlabService { status, .. } => Error::Http {
+            status: status.as_u16(),
+            message: e.to_string(),
+        },
+        ApiError::GitlabWithStatus { status, msg } => Error::Http {
+            status: status.as_u16(),
+            message: msg.clone(),
+        },
+        ApiError::GitlabObjectWithStatus { status, .. }
+        | ApiError::GitlabUnrecognizedWithStatus { status, .. } => Error::Http {
+            status: status.as_u16(),
+            message: e.to_string(),
+        },
+        ApiError::GitlabRateLimited { .. } => Error::Http {
+            status: 429,
+            message: e.to_string(),
+        },
+        _ => Error::Api(e.to_string()),
+    }
 }
 
 /// The service-account token; prints as nothing.
@@ -129,7 +170,7 @@ impl Endpoint for ForkProject<'_> {
 
 /// The relay's GitLab driver.
 pub struct GitlabRelay {
-    client: AsyncGitlab,
+    pub(crate) client: AsyncGitlab,
 }
 
 impl fmt::Debug for GitlabRelay {

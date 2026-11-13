@@ -176,7 +176,7 @@ async fn the_token_is_never_printed() {
         .mount(&s)
         .await;
     let e = r.issue_create(&p, "t", "d", &[]).await.unwrap_err();
-    assert!(matches!(e, Error::Api(_)));
+    assert!(matches!(e, Error::Api(_) | Error::Http { .. }));
     let shown = format!("{e} {e:?}");
     assert!(shown.contains("401") && !shown.contains(TOKEN));
 }
