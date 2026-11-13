@@ -340,6 +340,8 @@ pub struct MergeRequestInfo {
     /// The head commit of the source branch, when GitLab reports one.
     pub head_sha: Option<String>,
     pub source_project_id: u64,
+    pub source_branch: String,
+    pub target_branch: String,
 }
 
 #[derive(Deserialize)]
@@ -351,6 +353,18 @@ struct RawMr {
     sha: Option<String>,
     #[serde(default)]
     source_project_id: u64,
+    #[serde(default)]
+    source_branch: String,
+    #[serde(default)]
+    target_branch: String,
+    #[serde(default)]
+    title: String,
+    #[serde(default)]
+    description: Option<String>,
+    #[serde(default)]
+    author: Option<RawUser>,
+    #[serde(default)]
+    updated_at: String,
 }
 
 fn mr_of(raw: RawMr) -> MergeRequestInfo {
@@ -361,6 +375,8 @@ fn mr_of(raw: RawMr) -> MergeRequestInfo {
         state: raw.state,
         head_sha: raw.sha.filter(|s| !s.is_empty()),
         source_project_id: raw.source_project_id,
+        source_branch: raw.source_branch,
+        target_branch: raw.target_branch,
     }
 }
 
@@ -465,6 +481,89 @@ impl GitlabRelay {
             Err(e) if gone(&e) => Ok(None),
             Err(e) => Err(e),
         }
+    }
+
+    /// One merge request as the contribution flow reads it: the request itself and its notes in creation order
+    /// (system notes skipped), as an object state (title, description, author, comments). `None` only on 404/410.
+    pub async fn merge_request_object(
+        &self,
+        project: &Path,
+        iid: u64,
+    ) -> Result<Option<(MergeRequestInfo, ObjectState)>> {
+        let ep = projects::merge_requests::MergeRequest::builder()
+            .project(project.as_str())
+            .merge_request(iid)
+            .build()
+            .map_err(api)?;
+        let raw: RawMr = match ep.query_async(&self.client).await.map_err(api_status) {
+            Ok(raw) => raw,
+            Err(e) if gone(&e) => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        let ep = projects::merge_requests::notes::MergeRequestNotes::builder()
+            .project(project.as_str())
+            .merge_request(iid)
+            .order_by(projects::issues::notes::NoteOrderBy::CreatedAt)
+            .sort(api::common::SortOrder::Ascending)
+            .build()
+            .map_err(api)?;
+        let notes: Vec<RawNote> = match api::paged(ep, Pagination::Limit(MAX_NOTES + 1))
+            .query_async(&self.client)
+            .await
+            .map_err(api_status)
+        {
+            Ok(n) => n,
+            Err(e) if gone(&e) => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        if notes.len() > MAX_NOTES {
+            return Err(Error::Api(format!(
+                "merge request !{iid} has more than {MAX_NOTES} notes"
+            )));
+        }
+        let author = raw.author.as_ref().map_or_else(
+            || Actor {
+                id: String::new(),
+                login: String::new(),
+            },
+            |u| Actor {
+                id: u.id.to_string(),
+                login: u.username.clone(),
+            },
+        );
+        let comments = notes
+            .into_iter()
+            .filter(|n| !n.system)
+            .map(|n| CommentState {
+                id: n.id,
+                url: format!("{}#note_{}", raw.web_url, n.id),
+                body: n.body,
+                author: Actor {
+                    id: n.author.id.to_string(),
+                    login: n.author.username,
+                },
+                created_at: parse_rfc3339(&n.created_at),
+            })
+            .collect();
+        let state = ObjectState {
+            number: raw.iid,
+            url: raw.web_url.clone(),
+            author,
+            snap: Snap {
+                title: raw.title.clone(),
+                body: raw.description.clone().unwrap_or_default(),
+                state: Some(if raw.state == "opened" {
+                    IssueState::Open
+                } else {
+                    IssueState::Closed
+                }),
+                ..Snap::default()
+            },
+            confidential: false,
+            comments,
+            updated_at: parse_rfc3339(&raw.updated_at),
+        };
+        Ok(Some((mr_of(raw), state)))
     }
 
     /// The newest merge requests of a project from one source branch (any state).
