@@ -243,7 +243,7 @@ checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 [[package]]
 name = "cfrg"
 version = "0.2.0"
-source = "git+https://git.corbet.ch/corbet-cid/cfrg?rev=feee96c5ab8454d63d801096e506e38f56c52338#feee96c5ab8454d63d801096e506e38f56c52338"
+source = "git+https://git.corbet.ch/corbet-cid/cfrg?rev=508a5afd16bb7b1b787542b8a81d07ce2a64abdc#508a5afd16bb7b1b787542b8a81d07ce2a64abdc"
 dependencies = [
  "clap",
  "cqlt",
