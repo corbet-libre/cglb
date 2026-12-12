@@ -7,7 +7,7 @@ description = "GitLab adapter for cfrg: roles, grants, status, bridge API, profi
 repository = "https://git.corbet.ch/corbet-libre/cglb.git"
 
 [dependencies]
-cfrg = { git = "https://git.corbet.ch/corbet-cid/cfrg", rev = "40ae5cff6ec895d35cbb764dd8d71b2eb55fb255" }
+cfrg = { git = "https://git.corbet.ch/corbet-cid/cfrg", rev = "da9b30e09ecc63e5b82a77eb2e0119ad0d4fc688" }
 gitlab = "0.1905.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
