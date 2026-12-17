@@ -242,7 +242,7 @@ checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
 [[package]]
 name = "cfrg"
 version = "0.5.2"
-source = "git+https://git.corbet.ch/corbet-cid/cfrg?rev=c9c25593d3704a486609974b8fe6f7c2e0bdee80#c9c25593d3704a486609974b8fe6f7c2e0bdee80"
+source = "git+https://git.corbet.ch/corbet-forge/cfrg?rev=c9c25593d3704a486609974b8fe6f7c2e0bdee80#c9c25593d3704a486609974b8fe6f7c2e0bdee80"
 dependencies = [
  "cidf",
  "clap",
@@ -430,7 +430,7 @@ dependencies = [
 [[package]]
 name = "cqlt"
 version = "0.1.0"
-source = "git+https://git.corbet.ch/corbet-cid/cqlt?rev=0849b9721947eac943e121204a02129b6dd4bedd#0849b9721947eac943e121204a02129b6dd4bedd"
+source = "git+https://git.corbet.ch/corbet-forge/cqlt?rev=0849b9721947eac943e121204a02129b6dd4bedd#0849b9721947eac943e121204a02129b6dd4bedd"
 dependencies = [
  "serde",
  "serde_json",
