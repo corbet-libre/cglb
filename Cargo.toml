@@ -8,7 +8,7 @@ repository = "https://git.corbet.ch/corbet-libre/cglb.git"
 
 [dependencies]
 cfrg = { git = "https://git.corbet.ch/corbet-forge/cfrg", rev = "bd73c90c682ef5cf56392337b7f19647204ee4f3" }
-gitlab = "0.1905.0"
+gitlab = "0.1906.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
